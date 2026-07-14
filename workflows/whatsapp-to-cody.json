@@ -1,0 +1,388 @@
+{
+  "name": "WhatsApp → Cody",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sp",
+        "responseMode": "lastNode",
+        "options": {
+          "rawBody": false
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -2624,
+        80
+      ],
+      "id": "88b86372-0f68-4884-b9cb-44af08d8d174",
+      "name": "Webhook",
+      "webhookId": "fb87980d-ffa5-4bf3-a4bc-1d6d7265bc58",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://getcody.ai/api/v1/conversations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer REDACTED"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"bot_id\": \"4openRorpe7A\",\n  \"name\": \"Chat WhatsApp +{{ $('Webhook').item.json.body[0].info.message.channel_data.message.from }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -1616,
+        -48
+      ],
+      "id": "d21f86b0-64ed-4105-923d-f7f5d24a768d",
+      "name": "Nodo HTTP Request (Cody)"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -960,
+        320
+      ],
+      "id": "bade76c2-11d5-454d-8e01-c9ca900eeb32",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.sendpulse.com/whatsapp/contacts/sendByPhone",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $node[\"Nodo HTTP Request (SendPulse Token)1\"].json.access_token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"bot_id\": \"65ae96f1904b3e5f78038d41\",\n  \"phone\": \"{{ $('Webhook').item.json.body[0].info.message.channel_data.message.from }}\",\n  \"message\": {\n    \"type\": \"text\",\n    \"text\": {\n      \"body\": {{ JSON.stringify($('Cody - Enviar Mensaje').item.json.data.content) }}\n    }\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -656,
+        320
+      ],
+      "id": "752cb03a-f31a-4f6a-a246-81bffebbe1a8",
+      "name": "HTTP Request (SendPulse Mensaje)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://getcody.ai/api/v1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer REDACTED"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"content\": \"{{ $('Webhook').item.json.body[0].info.message.channel_data.message.text?.body || '' }}\",\n  \"conversation_id\": \"{{ Array.isArray($json.data) ? $json.data.find(conv => conv.name === 'Chat WhatsApp +' + $('Webhook').item.json.body[0].info.message.channel_data.message.from)?.id : $json.data.id }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -976,
+        -160
+      ],
+      "id": "7ae6f75c-ed8a-4691-9ad1-985fa080a9b3",
+      "name": "Cody - Enviar Mensaje"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.sendpulse.com/oauth/access_token",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"grant_type\": \"client_credentials\",\n  \"client_id\": \"4e643f9b2dfefe78e78d8f604e5d11bd\",\n  \"client_secret\": \"f6e188d30c8984d4fd25ab1cf9742063\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -2048,
+        336
+      ],
+      "id": "473fac78-5091-49e3-8935-8c5ebf6c6752",
+      "name": "Nodo HTTP Request (SendPulse Token)1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2d2112ea-d518-4abc-97fe-5a60ec2fba64",
+              "leftValue": "={{ $json.body[0].title }}",
+              "rightValue": "incoming_message",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "e74baa90-ad26-45b0-8ea4-e4b0711edabc",
+              "leftValue": "={{ $json.body[1].info.message.channel_data.message.text.body }}",
+              "rightValue": "Por lo general, respondemos dentro de un día.",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -2416,
+        80
+      ],
+      "id": "da6b7956-9434-4cfa-a326-a11d782337db",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "url": "https://getcody.ai/api/v1/conversations",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer REDACTED"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -2064,
+        -160
+      ],
+      "id": "0d2e8575-52d7-44db-a548-53300eb171a6",
+      "name": "Cody - Buscar Conversaciones",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cbcd1ca0-742f-458d-81cf-e79e16af0f20",
+              "leftValue": "={{ !!$json.data.find(conv => conv.name === 'Chat WhatsApp +' + $('Webhook').item.json.body[0].info.message.channel_data.message.from) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1872,
+        -160
+      ],
+      "id": "b25c88d8-2e7b-4c33-b771-c067410fdd39",
+      "name": "¿Conversación Encontrada?"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -1280,
+        -160
+      ],
+      "id": "d172f4e6-1ad4-41e8-9d3a-32dad281b474",
+      "name": "Merge1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nodo HTTP Request (Cody)": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request (SendPulse Mensaje)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request (SendPulse Mensaje)": {
+      "main": [
+        []
+      ]
+    },
+    "Cody - Enviar Mensaje": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nodo HTTP Request (SendPulse Token)1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Cody - Buscar Conversaciones",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Nodo HTTP Request (SendPulse Token)1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cody - Buscar Conversaciones": {
+      "main": [
+        [
+          {
+            "node": "¿Conversación Encontrada?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Conversación Encontrada?": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nodo HTTP Request (Cody)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Cody - Enviar Mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "9302c882-cb3f-4b42-bcf9-08714d55584e",
+  "meta": {
+    "instanceId": "341cb63c33f6b93c8763412ca7eff104e0325b1ed3f6841472ba5221dbd433cc"
+  },
+  "id": "ZUB9ZQ9BhPN4RRDE",
+  "tags": []
+}
